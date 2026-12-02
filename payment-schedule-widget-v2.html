@@ -123,22 +123,25 @@ function render(result) {
   const totalArea = !isEmpty(u.totalSaleableArea) ? num(u.totalSaleableArea) : builtUp + diffArea;
 
   // --- Section A: unit value. GST comes from the Unit's GST field. ---
-  const unitValue = !isEmpty(u.totalUnitValue)
+  const parking = num(u.carParkingCharges);   // Unit.Car_Parking_Charges
+  const bwssb = num(u.bwssb);                 // Unit.Bwssb_And_Bescom_Karnataka
+
+  // Unit value now includes Car Parking and BWSSB & BESCOM charges
+  const baseUnitValue = !isEmpty(u.totalUnitValue)
     ? num(u.totalUnitValue)
     : num(u.basicUnitValue) + num(u.amenitiesCharge) + num(u.gasPipeline);
+  const unitValue = baseUnitValue + parking + bwssb;
   const gstOnUnit = isEmpty(u.gst) ? null : num(u.gst);   // Unit.Gst
   const gstIsNil = num(gstOnUnit) === 0;
   const totalA = unitValue + num(gstOnUnit);
 
   // --- Section B: other charges (all incl. GST) ---
   const legal = num(b.total);
-  const parking = num(u.carParkingCharges);   // Unit.Car_Parking_Charges
-  const bwssb = num(u.bwssb);                 // Unit.Bwssb_And_Bescom_Karnataka
   const maintenance = num(cc.maintenanceTotal);
   const corpus = num(cc.corpus);
   const refDep = num(cc.refDeposit);
   const nonRefDep = num(cc.nonRefDeposit);
-  const totalB = legal + parking + bwssb + maintenance + corpus + refDep + nonRefDep;
+  const totalB = legal + maintenance + corpus + refDep + nonRefDep;
   const grand = totalA + totalB;
 
   // --- Cost estimate particulars: a row is shown only when its amount is non-zero / non-empty ---
@@ -151,7 +154,9 @@ function render(result) {
     ["Charges for Internal / Park View",           dec(rate(u.viewCharge, totalArea)),       u.viewCharge],
     ["Charges for Shifting",                       dec(rate(u.shiftingCharge, totalArea)),   u.shiftingCharge],
     ["Charges for Amenities",                      dec(rate(u.amenitiesCharge, totalArea)),  u.amenitiesCharge],
-    ["Gas Pipeline charges",                       "Fixed",                                  u.gasPipeline]
+    ["Gas Pipeline charges",                       "Fixed",                                  u.gasPipeline],
+    ["Car Parking Charges",                        "Fixed",                                  u.carParkingCharges],
+    ["BWSSB &amp; BESCOM Charges",                 "Fixed",                                  u.bwssb]
   ];
   const costRowsHtml = costItems
     .filter(it => !isEmpty(it[2]) && num(it[2]) !== 0)
@@ -227,8 +232,6 @@ function render(result) {
 
             ${head("ESTIMATE OF OTHER CHARGES")}
             ${lineNoRate("Legal &amp; Documentation Charges incl. GST", amt(legal))}
-            ${lineNoRate("Car Parking Charges", amt(parking))}
-            ${lineNoRate("BWSSB &amp; BESCOM Charges", amt(bwssb))}
             ${lineNoRate("Charges towards Common Area Maintenance for 2 years including GST", amt(maintenance))}
             ${lineNoRate("Corpus Fund", amt(corpus))}
             ${lineNoRate("Refundable Caution Deposit", amt(refDep))}
